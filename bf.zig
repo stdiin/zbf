@@ -86,7 +86,7 @@ pub fn main(init: std.process.Init) !void {
     defer err.flush() catch {};
 
     var in_buf: [1024]u8 = undefined;
-    var stdin = std.Io.File.stdin().reader(init.io, &in_buf);
+    var stdin = std.Io.File.stdin().reader(io, &in_buf);
     const in = &stdin.interface;
 
     var args = init.minimal.args.iterate();
@@ -138,7 +138,6 @@ pub fn main(init: std.process.Init) !void {
             },
             .Output => {
                 try out.print("{c}", .{cells[pos]});
-                try out.flush();
             },
             .Input => cells[pos] = try in.takeByte(),
         }
