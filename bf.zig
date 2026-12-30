@@ -54,8 +54,8 @@ fn parse(token_list: std.ArrayList(Token), allocator: std.mem.Allocator) !std.Ar
                     return error.MismatchedBrackets;
                 };
 
-                const start = Instruction{ .StartLoop = instructions.items.len };
-                const end = Instruction{ .EndLoop = opening };
+                const start = Instruction{ .StartLoop = instructions.items.len + 1 };
+                const end = Instruction{ .EndLoop = opening + 1 };
 
                 try instructions.append(allocator, end);
                 instructions.items[opening] = start;
