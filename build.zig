@@ -1,26 +1,45 @@
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {
-    const target = b.graph.host;
-    const test_step = b.step("test", "Run tests");
-    const optimize = b.standardOptimizeOption(.{
-        .preferred_optimize_mode = .fast,
-    });
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
 
+    const test_step = b.step("test", "Run tests");
+    const bench_step = b.step("bench", "Run a benchmark");
+
+    const root_source_file = b.path("src/main.zig");
+    const exe_name = "zbf";
+
+    // tests
     const tests = b.addTest(.{
         .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
-            .target = target,
+            .root_source_file = root_source_file,
+            .target = b.graph.host,
+            .optimize = .debug,
         }),
     });
 
     const run_tests = b.addRunArtifact(tests);
     test_step.dependOn(&run_tests.step);
 
-    const exe = b.addExecutable(.{
-        .name = "zbf",
+    // benchmark
+    const run_bench = b.addSystemCommand(&.{ "hyperfine", "--warmup", "2", "--min-runs", "10" });
+    const optimized_exe = b.addExecutable(.{
+        .name = exe_name,
         .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
+            .root_source_file = root_source_file,
+            .target = b.graph.host,
+            .optimize = .fast,
+        }),
+    });
+    run_bench.addArtifactArg2(optimized_exe, .{ .suffix = " examples/mandelbrot.bf" });
+    bench_step.dependOn(&run_bench.step);
+
+    // executable
+    const exe = b.addExecutable(.{
+        .name = exe_name,
+        .root_module = b.createModule(.{
+            .root_source_file = root_source_file,
             .target = target,
             .optimize = optimize,
         }),
