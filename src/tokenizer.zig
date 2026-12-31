@@ -1,6 +1,15 @@
 const std = @import("std");
 
-pub const Token = enum(u8) { Increment = '+', Decrement = '-', MoveLeft = '<', MoveRight = '>', StartLoop = '[', EndLoop = ']', Input = ',', Output = '.' };
+pub const Token = enum(u8) {
+    Increment = '+',
+    Decrement = '-',
+    MoveLeft = '<',
+    MoveRight = '>',
+    StartLoop = '[',
+    EndLoop = ']',
+    Input = ',',
+    Output = '.',
+};
 
 pub fn tokenize(src: []const u8, allocator: std.mem.Allocator) ![]Token {
     var tokens: std.ArrayList(Token) = .empty;
