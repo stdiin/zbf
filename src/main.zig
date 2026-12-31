@@ -6,6 +6,21 @@ const optimizer = @import("optimizer.zig");
 const tokenizer = @import("tokenizer.zig");
 const resolver = @import("resolver.zig");
 
+const Instruction = @import("instruction.zig").Instruction;
+
+fn get_instructions(src: []const u8, allocator: std.mem.Allocator) ![]Instruction {
+    const tokens = try tokenizer.tokenize(src, allocator);
+    defer allocator.free(tokens);
+
+    const raw_instructions = try normalizer.normalize(tokens, allocator);
+    defer allocator.free(raw_instructions);
+
+    const optimized_instructions = try optimizer.foldInstructions(raw_instructions, allocator);
+    const resolved = try resolver.resolveJumps(optimized_instructions);
+
+    return resolved;
+}
+
 fn execute(src: []const u8, allocator: std.mem.Allocator, io: Io) !void {
     var out_buf: [1024]u8 = undefined;
     var stdout = Io.File.stdout().writerStreaming(io, &out_buf);
@@ -16,16 +31,8 @@ fn execute(src: []const u8, allocator: std.mem.Allocator, io: Io) !void {
     var stdin = std.Io.File.stdin().reader(io, &in_buf);
     const in = &stdin.interface;
 
-    const tokens = try tokenizer.tokenize(src, allocator);
-    defer allocator.free(tokens);
-
-    const raw_instructions = try normalizer.normalize(tokens, allocator);
-    defer allocator.free(raw_instructions);
-
-    const optimized_instructions = try optimizer.foldInstructions(raw_instructions, allocator);
-    defer allocator.free(optimized_instructions);
-
-    const instructions = try resolver.resolveJumps(optimized_instructions);
+    const instructions = try get_instructions(src, allocator);
+    defer allocator.free(instructions);
 
     var cells: [30000]u8 = @splat(0);
     var pos: usize = 0;
@@ -88,4 +95,22 @@ pub fn main(init: std.process.Init) !void {
     defer gpa.free(src);
 
     try execute(src, gpa, io);
+}
+
+test "interpret" {
+    const testing = std.testing;
+    const allocator = testing.allocator;
+
+    const test_program = "+++--[]";
+
+    const instructions = try get_instructions(test_program, allocator);
+    defer allocator.free(instructions);
+
+    const expected = [_]Instruction{
+        .{ .Add = 1 },
+        .{ .StartLoop = 3 },
+        .{ .EndLoop = 2 },
+    };
+
+    try testing.expectEqualSlices(Instruction, &expected, instructions);
 }

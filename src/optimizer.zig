@@ -49,3 +49,23 @@ pub fn foldInstructions(instructions: []Instruction, allocator: std.mem.Allocato
 
     return encoded.toOwnedSlice(allocator);
 }
+
+test "fold instructions" {
+    const testing = std.testing;
+    const allocator = testing.allocator;
+
+    var instructions = [_]Instruction{
+        .{ .Add = 1 },  .{ .Add = 1 },   .{ .Add = 255 },
+        .{ .Move = 1 }, .{ .Move = -2 },
+    };
+
+    const expected = [_]Instruction{
+        .{ .Add = 1 },
+        .{ .Move = -1 },
+    };
+
+    const actual = try foldInstructions(&instructions, allocator);
+    defer allocator.free(actual);
+
+    try testing.expectEqualSlices(Instruction, &expected, actual);
+}
