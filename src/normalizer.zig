@@ -22,5 +22,7 @@ pub fn normalize(tokens: []Token, allocator: std.mem.Allocator) ![]Instruction {
         try instructions.append(allocator, instruction);
     }
 
+    try instructions.append(allocator, .End);
+
     return instructions.toOwnedSlice(allocator);
 }

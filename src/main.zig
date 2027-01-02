@@ -39,8 +39,8 @@ fn execute(src: []const u8, allocator: std.mem.Allocator, io: Io) !void {
 
     var i: usize = 0;
 
-    while (i < instructions.len) {
-        switch (instructions[i]) {
+    while (true) : (i += 1) {
+        dispatch: switch (instructions[i]) {
             .Add => |amount| cells[pos] +%= amount,
             .Move => |amount| {
                 // TODO: preserve intermediate bounds violations / move bounds checking to preprocessing phase
@@ -54,22 +54,21 @@ fn execute(src: []const u8, allocator: std.mem.Allocator, io: Io) !void {
             .StartLoop => |ending| {
                 if (cells[pos] == 0) {
                     i = ending;
-                    continue;
+                    continue :dispatch instructions[i];
                 }
             },
             .EndLoop => |opening| {
                 if (cells[pos] != 0) {
                     i = opening;
-                    continue;
+                    continue :dispatch instructions[i];
                 }
             },
             .Output => {
                 try out.print("{c}", .{cells[pos]});
             },
             .Input => cells[pos] = try in.takeByte(),
+            .End => break,
         }
-
-        i += 1;
     }
 }
 
