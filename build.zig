@@ -6,6 +6,7 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run tests");
     const bench_step = b.step("bench", "Run a benchmark");
+    const run_step = b.step("run", "Run the executable");
 
     const root_source_file = b.path("src/main.zig");
     const exe_name = "zbf";
@@ -44,6 +45,11 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         }),
     });
+
+    // run executable
+    const run_exe = b.addRunArtifact(exe);
+    run_exe.addPassthruArgs();
+    run_step.dependOn(&run_exe.step);
 
     b.installArtifact(exe);
 }
